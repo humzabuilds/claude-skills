@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Claude Code Wrapped</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="wrapped-share.js"></script><script src="wrapped-share-notes.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0b0b;font-family:Inter,system-ui,sans-serif;overflow:hidden;display:grid;place-items:center}
+:root{--u:min(1vh,1.7778vw)}
+@media (min-aspect-ratio:10/16){:root{--u:min(.96vh,1.7vw)}}
+.phone{position:relative;width:calc(var(--u)*56.25);height:calc(var(--u)*100);overflow:hidden;background:#000;color:#fff;border-radius:calc(var(--u)*2.6)}
+.s{position:absolute;inset:0;padding:calc(var(--u)*13) calc(var(--u)*5) calc(var(--u)*9);display:flex;flex-direction:column;justify-content:center;visibility:hidden;overflow:hidden}
+.s.on{visibility:visible;z-index:3}.s.out{visibility:visible;z-index:2}
+.d{font-family:'Archivo Black',Inter,sans-serif;line-height:.9;letter-spacing:-.02em;text-transform:uppercase}
+.xxl{font-size:calc(var(--u)*13)}.xl{font-size:calc(var(--u)*10)}.l{font-size:calc(var(--u)*6.2)}.m{font-size:calc(var(--u)*3.8)}
+.p{font-size:calc(var(--u)*2.3);font-weight:700;line-height:1.3}.k{font-size:calc(var(--u)*1.6);font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+.z{position:relative;z-index:2}
+.shape{position:absolute;z-index:1;will-change:transform}
+.bars{position:absolute;top:calc(var(--u)*2);left:4%;right:4%;display:flex;gap:4px;z-index:9}.bars i{flex:1;height:3px;border-radius:2px;background:#ffffff4d;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
+.brand{position:absolute;top:calc(var(--u)*4.3);left:5%;z-index:9;font-weight:900;font-size:calc(var(--u)*1.7);display:flex;align-items:center;gap:8px}
+.brand:before{content:"";width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);border-radius:50%;background:#111;box-shadow:0 0 0 3px #fff}
+.ch{display:inline-block}
+.rank{display:flex;align-items:center;gap:4%;margin:calc(var(--u)*1.1) 0;padding:calc(var(--u)*1.6) 5%;border-radius:calc(var(--u)*2);background:#00000033}
+.rank .n{font-family:'Archivo Black';font-size:calc(var(--u)*4.6);width:15%}.rank .t{font-weight:900;font-size:calc(var(--u)*2.8);flex:1}.rank .c{font-weight:700;opacity:.8;font-size:calc(var(--u)*1.8)}
+.chart{display:flex;align-items:flex-end;gap:3%;height:calc(var(--u)*34);margin-top:calc(var(--u)*4)}.chart>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.chart u{display:block;width:100%;border-radius:calc(var(--u)*1.2) calc(var(--u)*1.2) 4px 4px;background:#111;text-decoration:none;transform-origin:bottom}
+.chart span,.chart em{font-weight:900;font-size:calc(var(--u)*1.6);font-style:normal;margin:6px 0}.chart.many{gap:1.2%}.chart.many span,.chart.many em{font-size:calc(var(--u)*1.1);letter-spacing:-.02em}
+.heat{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:calc(var(--u)*3)}.heat i{aspect-ratio:1;border-radius:2px;background:#111}
+.chip{display:inline-block;padding:calc(var(--u)*1.2) calc(var(--u)*2.6);border-radius:999px;font-weight:900;font-size:calc(var(--u)*2.1)}
+.card{background:#fff;color:#111;border-radius:calc(var(--u)*3);padding:calc(var(--u)*4);position:relative;z-index:2}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.4) 6%;margin-top:calc(var(--u)*3)}
+.grid h6{font-size:calc(var(--u)*1.3);letter-spacing:.12em;text-transform:uppercase;opacity:.55}.grid b{font-family:'Archivo Black';font-size:calc(var(--u)*3.4);display:block;line-height:1.05}.grid p{font-weight:800;font-size:calc(var(--u)*1.8);line-height:1.35}
+.hint{position:absolute;bottom:calc(var(--u)*2);width:100%;text-align:center;font-size:calc(var(--u)*1.3);opacity:.6;z-index:9;font-weight:800}
+.save{position:absolute;bottom:calc(var(--u)*4.5);left:50%;transform:translateX(-50%);z-index:9;background:#111;color:#fff;border:0;border-radius:999px;padding:calc(var(--u)*1.3) calc(var(--u)*3);font-weight:900;font-size:calc(var(--u)*1.8);cursor:pointer}
+.export .hint,.export .save{display:none}.export .phone{border-radius:0}
+.big3d{text-shadow:calc(var(--u)*.6) calc(var(--u)*.6) 0 #0006}
+</style></head><body>
+<div class="phone" id="ph"><div class="bars" id="bars"></div><div class="brand">Claude Code Wrapped</div><div id="slides"></div><div class="hint">tap ← → </div></div>
+<script>
+const W=window.WRAPPED||{},N=window.WRAPPED_NOTES||{};
+const still=location.search.includes('still');if(still||location.search.includes('rec'))document.documentElement.classList.add('export');
+const fmt=n=>Number(n||0).toLocaleString();
+const big=n=>n>=1e9?[(n/1e9).toFixed(1),'billion']:n>=1e6?[(n/1e6).toFixed(1),'million']:[fmt(n),''];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dlong=s=>{if(!s)return'';const[y,m,d]=s.split('-');return MON[+m-1]+' '+(+d)};
+const hr=h=>h==0?'12 AM':h<12?h+' AM':h==12?'12 PM':(h-12)+' PM';
+const split=t=>String(t).split(' ').map(w=>`<span style="white-space:nowrap;display:inline-block">${w.split('').map(c=>`<span class="ch">${c}</span>`).join('')}</span>`).join(' ');
+const shapes=(list)=>list.map(([w,bg,x,y,r,anim])=>`<div class="shape" data-a="${anim||'float'}" style="width:${w}%;aspect-ratio:1;background:${bg};left:${x}%;top:${y}%;border-radius:${r}"></div>`).join('');
+let months=(W.months||[]).filter(m=>m[1]>=20);
+if(months.length>2&&months[months.length-1][0]===new Date().toISOString().slice(0,7)&&months[months.length-1][1]<months[months.length-2][1]*.5)months=months.slice(0,-1);const maxM=Math.max(1,...months.map(m=>m[1]));
+const rising=months.length>2&&months.every((m,i,a)=>i==0||m[1]>=a[i-1][1]);
+const heatMax=Math.max(1,...(W.heat||[[0]]).flat());const hourTot=Array.from({length:24},(_,h)=>(W.heat||[]).reduce((a,r)=>a+(r[h]||0),0));
+const S=[
+// 0 intro
+{bg:'#d97757',html:`${shapes([[95,'#ffd23f',45,-18,'50%','spin'],[60,'#1b1b1b',-25,72,'30%','spin'],[28,'#ff5d8f',68,58,'50%','float']])}
+<div class="z"><div class="k a">Your ${W.year}</div><div class="d xxl split" style="margin-top:3%">${split('Claude')}<br>${split('Code')}<br>${split('Wrapped')}</div>
+<div class="p a" style="margin-top:6%;max-width:85%">Every chat. Every command. Every time you lost it.</div></div>`},
+// 1 start + messages
+{bg:'#1d1d1f',html:`${shapes([[80,'#3a86ff',-25,-18,'50%','float'],[40,'#ffd23f',70,75,'12%','spin']])}
+<div class="z"><div class="k a">Since ${dlong(W.range&&W.range[0])}, you sent Claude</div><div class="d xxl count big3d" data-n="${W.messages}" style="color:#ffd23f;margin-top:3%">0</div><div class="d l a">messages</div>
+<div class="p a" style="margin-top:6%">Across <b>${fmt(W.sessions)}</b> sessions on <b>${fmt(W.active_days)}</b> different days.</div></div>`},
+// 2 months
+{bg:'#ff5d8f',fg:'#111',html:`<div class="z"><div class="k a">Month by month</div><div class="d l a" style="margin-top:3%">${rising?'You never slowed down':'Your year, month by month'}</div>
+<div class="chart${months.length>7?' many':''}">${months.map((m,i)=>`<div><em class="a">${fmt(m[1])}</em><u class="bar" style="height:${Math.max(3,m[1]/maxM*100)}%;${i==months.length-1?'background:#fff':''}"></u><span>${MON[+m[0].slice(5)-1].toUpperCase()}</span></div>`).join('')}</div></div>`},
+// 3 peak hour + heat
+{bg:'#ff9f1c',fg:'#111',html:`${shapes([[90,'#e63946',40,62,'50%','float']])}
+<div class="z"><div class="k a">You and Claude are</div><div class="d xxl split" style="margin-top:3%">${split(hr(W.peak_hour))}</div><div class="d m a">people</div>
+<div class="heat a">${hourTot.map(v=>`<i style="background:rgba(17,17,17,${(0.1+0.9*v/Math.max(...hourTot)).toFixed(2)})"></i>`).join('')}</div>
+<div class="p a" style="margin-top:2%;display:flex;justify-content:space-between"><span>12 AM</span><span>12 PM</span><span>11 PM</span></div></div>`},
+// 4 busiest day + streak
+{bg:'#c6ff00',fg:'#111',html:`${shapes([[75,'#111',55,-20,'22%','spin']])}
+<div class="z"><div class="k a">Your busiest day</div><div class="d xxl split" style="margin-top:3%">${split(dlong(W.busiest_day&&W.busiest_day[0]))}</div>
+<div class="p a" style="margin-top:4%"><b class="count" data-n="${W.busiest_day&&W.busiest_day[1]}">0</b> messages in one day.</div>
+<div class="card a" style="margin-top:7%;width:85%"><div class="k">Longest streak</div><div class="d l"><span class="count" data-n="${W.streak}">0</span> days</div><div class="p">in a row with Claude. Longest single run: ${W.longest_session_hours} hours.</div></div></div>`},
+// 5 word of year
+{bg:'#111',html:`${shapes([[110,'conic-gradient(#d97757,#ffd23f,#ff5d8f,#3a86ff,#d97757)',-5,20,'50%','spin']])}
+<div class="z" style="text-align:center"><div class="k a">Your word of the year</div><div class="d xl split big3d" style="margin:6% 0;word-break:break-all">"${split(W.word_of_year||'')}"</div>
+<div class="p a">Said ${fmt(W.word_count)} times. Claude got the message.</div></div>`},
+// 6 top topics
+{bg:'#3a0ca3',html:`${shapes([[60,'#7209b7',-20,-10,'40%','spin']])}
+<div class="z"><div class="k a">Your top asks</div><div class="d l a" style="margin:3% 0 5%">What you wanted most</div>
+${(N.top_asks||W.topics||[]).slice(0,5).map((t,i)=>`<div class="rank a" style="${i==0?'background:#ffd23f;color:#111':''}"><div class="n">${i+1}</div><div class="t">${t[0]}</div><div class="c">${fmt(t[1])}</div></div>`).join('')}</div>`},
+// 7 what claude did
+{bg:'#0a6b33',html:`${shapes([[120,'#1ed760',-40,-45,'50%','float']])}
+<div class="z"><div class="k a">Claude ran</div><div class="d xl count big3d" data-n="${W.commands}" style="margin-top:3%">0</div><div class="d m a">commands for you</div>
+<div class="grid a" style="margin-top:7%"><div><h6>Files edited</h6><b class="count" data-n="${W.file_edits}">0</b></div><div><h6>Helper agents</h6><b class="count" data-n="${W.agents}">0</b></div></div></div>`},
+// 7 tokens
+{bg:'#2b0a5e',html:`${shapes([[110,'#ff4fd8',55,-35,'50%','float'],[40,'#ffd23f',-12,78,'22%','spin']])}
+<div class="z"><div class="k a">You burned through</div><div class="d xxl split big3d" style="margin-top:3%">${split(big(W.tokens)[0])}</div><div class="d m a">${big(W.tokens)[1]} tokens</div>
+<div class="p a" style="margin-top:6%">Claude wrote <b>${big(W.tokens_output).join(' ')}</b> of them back to you. That's about <b>${fmt(Math.round((W.tokens_output||0)/120000))}</b> novels.</div></div>`},
+// 8 roast
+{bg:'#e63946',html:`${shapes([[65,'#ff9f1c',55,-18,'50%','float'],[35,'#111',-10,80,'25%','spin']])}
+<div class="z"><div class="k a">The roast 🔥</div><div class="p a" style="margin-top:4%">You swore in</div><div class="d xxl count big3d" data-n="${W.swear_messages}">0</div><div class="d m a">messages</div>
+<div class="p a" style="margin-top:6%">${N.roast||`And hit stop on Claude <b>${fmt(W.interrupts)}</b> times. It still showed up the next morning.`}</div></div>`},
+// 9 personality reveal
+{bg:'#111',html:`${shapes([[140,'conic-gradient(from 90deg,#ff5d8f,#ffd23f,#1ed760,#3a86ff,#ff5d8f)',-20,10,'50%','spin']])}
+<div class="z" style="text-align:center"><div class="k a">Your Claude personality is</div><div class="d xl split big3d" style="margin:7% 0">${split(W.archetype||'')}</div>
+<div class="p a" style="max-width:90%;margin:0 auto">${W.archetype_line||''}</div></div>`},
+// 10 2027
+{bg:'#ffd23f',fg:'#111',html:`${shapes([[70,'#111',60,65,'50%','float']])}
+<div class="z"><div class="k a">Coming in 2027</div><div class="d xl split" style="margin:4% 0">${split('2027')}</div>
+<div class="p a">${N.prediction||`Your fastest-growing ask this year was ${W.rising_topic}. Next year it's your whole job.`}</div>
+<div class="chip a" style="background:#111;color:#ffd23f;margin-top:8%">Your 2027 plan is waiting in your private report</div></div>`},
+// 11 share card
+{bg:'linear-gradient(160deg,#d97757,#3a0ca3)',html:`<div class="card a" id="sharecard">
+<div class="k">My ${W.year} Claude Code Wrapped</div><div class="d l" style="margin-top:3%">${W.archetype||''}</div>
+<div class="grid"><div><h6>Messages</h6><b>${fmt(W.messages)}</b></div><div><h6>Tokens burned</h6><b>${big(W.tokens).join(' ').replace(' billion','B').replace(' million','M')}</b></div>
+<div><h6>Top asks</h6><p>${(N.top_asks||W.topics||[]).slice(0,3).map((t,i)=>(i+1)+' '+t[0]).join('<br>')}</p></div><div>${(N.hide||[]).includes('peak')?`<h6>Sessions</h6><b>${fmt(W.sessions)}</b>`:`<h6>Peak hour</h6><b>${hr(W.peak_hour)}</b>`}<h6 style="margin-top:10%">Word of the year</h6><b style="font-size:calc(var(--u)*2.6)">${W.word_of_year}</b></div>
+<div><h6>Longest streak</h6><b>${W.streak} days</b></div><div>${(N.hide||[]).includes('roast')?`<h6>Active days</h6><b>${fmt(W.active_days)}</b>`:`<h6>Swear messages</h6><b>${fmt(W.swear_messages)}</b>`}</div></div>
+<div class="k" style="margin-top:5%;opacity:.45">${dlong(W.range[0])} to ${dlong(W.range[1])} · #ClaudeCodeWrapped</div></div>
+<button class="save" onclick="savePng(event)">Save image</button>`},
+];
+const host=document.getElementById('slides'),bars=document.getElementById('bars');
+function fit(el){el.querySelectorAll('.d').forEach(d=>{let fs=parseFloat(getComputedStyle(d).fontSize),g=0;const max=el.clientWidth*0.9;
+  while(g++<60&&[...d.querySelectorAll('span[style*=nowrap]'),d].some(x=>x.scrollWidth>max||x.getBoundingClientRect().width>max)){fs*=0.94;d.style.fontSize=fs+'px'}})}
+const IDS=['intro','totals','months','peak','busiest','word','asks','commands','tokens','roast','type','2027','card'];S.forEach((s,k)=>s.id=IDS[k]);const HIDE=N.hide||[];for(let k=S.length-1;k>=0;k--)if(HIDE.includes(S[k].id))S.splice(k,1);
+S.forEach(s=>{const e=document.createElement('section');e.className='s';e.style.background=s.bg;if(s.fg)e.style.color=s.fg;e.innerHTML=s.html;host.appendChild(e);const b=document.createElement('i');b.appendChild(document.createElement('b'));bars.appendChild(b)});
+const E=[...host.children];let i=-1,timer,prog;const DUR=5.5;
+function enter(el){
+  const tl=gsap.timeline();
+  el.querySelectorAll('.shape').forEach((sh,j)=>{if(still)return;gsap.fromTo(sh,{scale:0,rotate:-90},{scale:1,rotate:0,duration:1,ease:'back.out(1.6)',delay:j*.08});
+    if(sh.dataset.a=='spin')gsap.to(sh,{rotate:'+=360',duration:14+j*4,repeat:-1,ease:'none',delay:1});else gsap.to(sh,{y:'-=6%',x:'+=4%',scale:1.08,duration:3+j,yoyo:true,repeat:-1,ease:'sine.inOut',delay:1})});
+  el.querySelectorAll('.split').forEach(sp=>tl.from(sp.querySelectorAll('.ch'),{yPercent:120,rotate:12,opacity:0,duration:.55,stagger:.035,ease:'back.out(2)'},.15));
+  tl.from(el.querySelectorAll('.a'),{y:40,opacity:0,duration:.55,stagger:.12,ease:'power3.out'},.3);
+  el.querySelectorAll('.bar').forEach((b,j)=>tl.from(b,{scaleY:0,duration:.8,ease:'elastic.out(1,.6)'},.5+j*.1));
+  el.querySelectorAll('.count').forEach(c=>{const o={v:0},n=+c.dataset.n||0;tl.to(o,{v:n,duration:1.6,ease:'power4.out',onUpdate:()=>c.textContent=Math.round(o.v).toLocaleString()},.35)});
+  if(still)tl.progress(1);
+}
+function go(k){
+  k=Math.max(0,Math.min(E.length-1,k));if(k==i)return;const prev=E[i];i=k;const el=E[i];
+  gsap.killTweensOf('*');E.forEach(x=>x.classList.remove('on','out'));
+  if(prev&&!still){prev.classList.add('out');gsap.fromTo(el,{clipPath:'circle(0% at 50% 50%)'},{clipPath:'circle(150% at 50% 50%)',duration:.6,ease:'power3.inOut',onComplete:()=>prev.classList.remove('out')})}else el.style.clipPath='none';
+  el.classList.add('on');fit(el);enter(el);
+  [...bars.children].forEach((b,j)=>{b.firstChild.style.width=j<i?'100%':'0%'});
+  clearTimeout(timer);if(prog)prog.kill();
+  if(!still){prog=gsap.fromTo(bars.children[i].firstChild,{width:'0%'},{width:'100%',duration:i==E.length-1?.01:DUR,ease:'none'});if(i<E.length-1)timer=setTimeout(()=>go(i+1),DUR*1000)}
+  else bars.children[i].firstChild.style.width='100%';
+}
+document.getElementById('ph').addEventListener('click',e=>{if(e.target.closest('.save'))return;const r=e.currentTarget.getBoundingClientRect();go(e.clientX-r.left<r.width/3?i-1:i+1)});
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key==' ')go(i+1);if(e.key=='ArrowLeft')go(i-1)});
+async function savePng(ev){ev.stopPropagation();const c=await html2canvas(document.getElementById('ph'),{scale:1080/document.getElementById('ph').offsetWidth,backgroundColor:null,ignoreElements:x=>x.classList&&x.classList.contains('save')});const a=document.createElement('a');a.download='claude-code-wrapped.png';a.href=c.toDataURL('image/png');a.click()}
+document.fonts.ready.then(()=>{E.forEach(fit);go(+(location.hash.slice(1)||0))});
+</script></body></html>
